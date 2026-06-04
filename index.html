@@ -1,0 +1,611 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes, maximum-scale=2.0">
+  <title>跨境卖家 · 单SKU多批次备货计算器</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      font-family: 'Segoe UI', Roboto, 'Helvetica Neue', system-ui, sans-serif;
+    }
+    body {
+      background: #f0f4f8;
+      padding: 20px;
+      display: flex;
+      justify-content: center;
+      min-height: 100vh;
+    }
+    .container {
+      width: 100%;
+      max-width: 1050px;
+      background: #fff;
+      border-radius: 20px;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.06);
+      padding: 24px 26px 28px;
+    }
+    h1 {
+      font-size: 1.5rem;
+      font-weight: 650;
+      color: #0a2a44;
+      margin-bottom: 4px;
+    }
+    .subtitle {
+      color: #5b6e8c;
+      font-size: 0.8rem;
+      margin-bottom: 18px;
+    }
+    .grid-2col {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+    }
+    .card {
+      background: #f9fafc;
+      border: 1px solid #e4e9f2;
+      border-radius: 14px;
+      padding: 15px 17px;
+    }
+    .card h3 {
+      font-size: 0.85rem;
+      font-weight: 650;
+      color: #1a3450;
+      margin-bottom: 10px;
+    }
+    .row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin-bottom: 7px;
+      flex-wrap: wrap;
+    }
+    .row label {
+      font-weight: 600;
+      font-size: 0.78rem;
+      color: #1e3b5a;
+      min-width: 58px;
+    }
+    .row input {
+      padding: 7px 8px;
+      border-radius: 8px;
+      border: 1px solid #d7dfe9;
+      text-align: center;
+      font-weight: 500;
+      font-size: 0.8rem;
+      background: #fff;
+      width: 70px;
+    }
+    .row input.wide {
+      width: 100px;
+    }
+    .row input.wider {
+      width: 130px;
+    }
+    .row input.narrow {
+      width: 55px;
+    }
+    .row input:focus {
+      border-color: #2b6ed7;
+      outline: none;
+      box-shadow: 0 0 0 2px rgba(43,110,215,0.12);
+    }
+    .mode-tabs {
+      display: flex;
+      gap: 4px;
+      margin-bottom: 10px;
+      background: #e9eef5;
+      border-radius: 10px;
+      padding: 3px;
+      width: fit-content;
+    }
+    .mode-tab {
+      padding: 6px 15px;
+      border-radius: 8px;
+      font-size: 0.75rem;
+      font-weight: 600;
+      cursor: pointer;
+      border: none;
+      background: transparent;
+      color: #556b82;
+    }
+    .mode-tab.active {
+      background: #fff;
+      color: #0f3b68;
+      box-shadow: 0 1px 4px rgba(0,0,0,0.06);
+    }
+    .mode-panel {
+      display: none;
+    }
+    .mode-panel.active {
+      display: block;
+    }
+    .batch-list {
+      max-height: 190px;
+      overflow-y: auto;
+      margin-top: 4px;
+    }
+    .batch-row {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      padding: 5px 6px;
+      background: #fff;
+      border-radius: 8px;
+      margin-bottom: 4px;
+      border: 1px solid #ecf0f5;
+      font-size: 0.7rem;
+      flex-wrap: wrap;
+    }
+    .batch-row input {
+      padding: 4px 3px;
+      border-radius: 6px;
+      border: 1px solid #dee4ed;
+      text-align: center;
+      font-size: 0.68rem;
+      background: #fdfdfd;
+      width: 62px;
+    }
+    .batch-row input.date-inp {
+      width: 108px;
+      font-size: 0.66rem;
+    }
+    .batch-row input.qty-inp {
+      width: 50px;
+    }
+    .batch-row input.ship-inp {
+      width: 42px;
+    }
+    .tag {
+      padding: 3px 7px;
+      border-radius: 8px;
+      font-weight: 600;
+      font-size: 0.62rem;
+      white-space: nowrap;
+    }
+    .tag.green {
+      background: #e2f3e4;
+      color: #1a5c23;
+    }
+    .tag.orange {
+      background: #fef1db;
+      color: #9a5d00;
+    }
+    button {
+      background: #1d4b6e;
+      border: 1px solid #235b82;
+      color: #fff;
+      font-weight: 600;
+      padding: 7px 15px;
+      border-radius: 18px;
+      font-size: 0.74rem;
+      cursor: pointer;
+      transition: 0.15s;
+    }
+    button:hover {
+      background: #123b56;
+    }
+    button.sm {
+      padding: 4px 10px;
+      font-size: 0.64rem;
+      border-radius: 12px;
+    }
+    button.outline {
+      background: #fff;
+      color: #1d3a56;
+      border: 1px solid #c3cfde;
+    }
+    button.danger {
+      background: #fff;
+      border: 1px solid #e0c5c5;
+      color: #b33a3a;
+    }
+    button.danger:hover {
+      background: #fef2f2;
+    }
+    .result-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 12px;
+      background: #f4f8fd;
+      border: 2px solid #d9e5f5;
+      border-radius: 16px;
+      padding: 16px 18px;
+      margin-top: 16px;
+    }
+    .result-item {
+      text-align: center;
+    }
+    .result-item .lbl {
+      font-size: 0.66rem;
+      color: #5f7188;
+      margin-bottom: 2px;
+    }
+    .result-item .val {
+      font-size: 1.25rem;
+      font-weight: 700;
+      color: #0b2b4a;
+    }
+    .result-item .val.red {
+      color: #c62828;
+    }
+    .result-item .val.amber {
+      color: #e65100;
+    }
+    .result-item .val.green {
+      color: #1b5e20;
+    }
+    .result-item .unit {
+      font-size: 0.63rem;
+      color: #6b7d95;
+    }
+    .divider {
+      border-top: 1px solid #e2e8f2;
+      margin: 8px 0;
+    }
+    .flex-stats {
+      display: flex;
+      gap: 14px;
+      font-size: 0.7rem;
+      flex-wrap: wrap;
+    }
+    .debug-box {
+      background: #fffced;
+      border: 1px solid #f5e5a0;
+      border-radius: 8px;
+      padding: 8px 12px;
+      font-size: 0.7rem;
+      margin-top: 8px;
+      line-height: 1.5;
+    }
+    @media (max-width: 750px) {
+      .grid-2col {
+        grid-template-columns: 1fr;
+      }
+      .result-grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
+    }
+  </style>
+</head>
+<body>
+<div class="container">
+  <h1>📦 单SKU多批次备货计算器</h1>
+  <p class="subtitle">双模式日均 · 在途追踪 · 新货分批出货</p>
+
+  <div class="grid-2col">
+    <!-- 基础参数 -->
+    <div class="card">
+      <h3>⚙️ 参数</h3>
+      <div class="row">
+        <label>SKU</label><input type="text" id="skuId" class="wide" value="SKU-A001">
+        <label>供应商</label><input type="text" id="supplierNote" class="wide" value="供应商甲">
+      </div>
+      <div class="row">
+        <label>🏭生产</label><input type="number" id="prodDays" value="7" min="1" class="narrow"><span>天</span>
+        <label>🚢运输</label><input type="number" id="shipDays" value="60" min="1" class="narrow"><span>天</span>
+      </div>
+      <div class="row">
+        <label>📬上架</label><input type="number" id="listDays" value="10" min="1" class="narrow"><span>天</span>
+        <label>🎯目标覆盖</label><input type="number" id="coverDays" value="45" min="3" class="narrow"><span>天</span>
+      </div>
+      <div class="row">
+        <label>🛡️安全库存</label><input type="number" id="safeDays" value="15" min="2" class="narrow"><span>天</span>
+      </div>
+      <div class="row">
+        <span style="font-size:0.7rem;color:#556b82;">📅 今天: <b id="todayTxt"></b> | 总前置期: <b id="leadTxt">-</b></span>
+      </div>
+      <div class="debug-box" id="debugBox">
+        <b>📐 实时公式：</b><br>
+        目标库存 = 日均×覆盖 = <span id="dbgTarget">-</span><br>
+        期末剩余 = (库存+期内到货) - 日均×前置期 = <span id="dbgRemain">-</span><br>
+        建议下单 = 目标库存 - 期末剩余 = <span id="dbgOrder">-</span>
+      </div>
+    </div>
+
+    <!-- 销量 -->
+    <div class="card">
+      <h3>📊 日均销量</h3>
+      <div class="mode-tabs" id="modeTabs">
+        <button class="mode-tab active" data-mode="history">📋 历史推算</button>
+        <button class="mode-tab" data-mode="manual">✍️ 手动预估</button>
+      </div>
+      <div class="mode-panel active" id="panelHistory">
+        <div class="row">
+          <label>7天总销量</label><input type="number" id="sale7" value="266" class="wider"><span style="font-size:0.68rem;">→日均 <b id="avg7Txt">38.0</b></span>
+        </div>
+        <div class="row">
+          <label>15天总销量</label><input type="number" id="sale15" value="630" class="wider"><span style="font-size:0.68rem;">→日均 <b id="avg15Txt">42.0</b></span>
+        </div>
+        <div class="row">
+          <label>30天总销量</label><input type="number" id="sale30" value="1350" class="wider"><span style="font-size:0.68rem;">→日均 <b id="avg30Txt">45.0</b></span>
+        </div>
+        <div class="row"><span style="font-weight:700;color:#0f3b68;">加权日均: <b id="wAvgTxt">43.7</b> 件/天</span></div>
+      </div>
+      <div class="mode-panel" id="panelManual">
+        <div class="row">
+          <label>预估日均</label><input type="number" id="manualDaily" value="50" step="0.1" class="wide"><span>件/天</span>
+        </div>
+        <div class="row"><span style="font-weight:700;color:#0f3b68;">使用日均: <b id="manualTxt">50.0</b> 件/天</span></div>
+      </div>
+    </div>
+
+    <!-- 库存 -->
+    <div class="card">
+      <h3>📦 库存</h3>
+      <div class="row">
+        <label>海外仓</label><input type="number" id="overseas" value="520" class="wider"><span>件</span>
+      </div>
+      <div class="row">
+        <label>平台仓</label><input type="number" id="platform" value="310" class="wider"><span>件</span>
+      </div>
+      <div class="row"><b>可用合计: <span id="totalAvail">830</span> 件 | 可售 <span id="sellDaysTxt">19.0</span> 天</b></div>
+    </div>
+
+    <!-- 时间线 -->
+    <div class="card">
+      <h3>⏱️ 时间线</h3>
+      <div style="font-size:0.78rem;line-height:1.8;">
+        前置期截止: <b id="leadEndTxt">-</b><br>
+        首批新货到仓: <b id="earlyArrTxt" style="color:#0f4c81;">-</b><br>
+        末批新货到仓: <b id="lateArrTxt" style="color:#0f4c81;">-</b><br>
+        全部上架可售: <b id="finalListTxt" style="color:#0f4c81;">-</b>
+      </div>
+    </div>
+
+    <!-- 在途 -->
+    <div class="card">
+      <h3>🚢 在途批次 <span style="font-size:0.6rem;background:#e8f0fe;padding:2px 8px;border-radius:10px;">已下单未到</span></h3>
+      <div id="inTransitList" class="batch-list"></div>
+      <button id="addTransitBtn" class="sm outline" style="margin-top:5px;">➕ 添加</button>
+      <div class="divider"></div>
+      <div class="flex-stats">
+        <span>📦 在途总计: <b id="totalTransit">0</b></span>
+        <span>✅ 前置期内到: <b id="inLeadQty" style="color:#1b5e20;">0</b></span>
+      </div>
+    </div>
+
+    <!-- 新货 -->
+    <div class="card">
+      <h3>🆕 新货分批 <span style="font-size:0.6rem;background:#e8f0fe;padding:2px 8px;border-radius:10px;">本次下单</span></h3>
+      <div id="newBatchList" class="batch-list"></div>
+      <div style="margin-top:5px;display:flex;gap:6px;flex-wrap:wrap;">
+        <button id="autoSplitBtn" class="sm outline">🪄 自动拆分</button>
+        <button id="addNewBatchBtn" class="sm outline">➕ 手动添加</button>
+      </div>
+      <div class="divider"></div>
+      <div class="flex-stats">
+        <span>📦 新货总计: <b id="newTotal" style="color:#0f4c81;">0</b></span>
+        <span>📋 建议下单: <b id="refOrder" style="color:#c62828;">0</b></span>
+        <span id="matchTxt" style="font-weight:600;"></span>
+      </div>
+    </div>
+  </div>
+
+  <!-- 计算结果 -->
+  <div class="result-grid">
+    <div class="result-item"><div class="lbl">使用日均</div><div class="val" id="resDaily">-</div><div class="unit" id="resDailySrc">件/天</div></div>
+    <div class="result-item"><div class="lbl">前置期总需求</div><div class="val" id="resDemand">-</div><div class="unit">件</div></div>
+    <div class="result-item"><div class="lbl">期末剩余</div><div class="val" id="resRemain">-</div><div class="unit">件</div></div>
+    <div class="result-item"><div class="lbl">目标库存</div><div class="val" id="resTarget">-</div><div class="unit">件</div></div>
+    <div class="result-item"><div class="lbl">🎯 建议下单</div><div class="val" id="resOrder" style="font-size:1.5rem;color:#0f4c81;">-</div><div class="unit">件</div></div>
+    <div class="result-item"><div class="lbl">紧急程度</div><div class="val" id="resUrgency">-</div></div>
+    <div class="result-item"><div class="lbl">下单建议</div><div class="val" id="resSuggestion" style="font-size:0.95rem;">-</div></div>
+    <div class="result-item"><div class="lbl">缺口/盈余</div><div class="val" id="resGap">-</div><div class="unit">件</div></div>
+  </div>
+</div>
+
+<script>
+(function() {
+  const TODAY = new Date(); TODAY.setHours(0,0,0,0);
+  const fmt = d => d && !isNaN(d.getTime()) ? `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}` : '-';
+  const parseD = s => { if(!s) return null; const p=s.split('-'); if(p.length!==3) return null; const d=new Date(+p[0],+p[1]-1,+p[2]); return isNaN(d.getTime())?null:d; };
+  const addD = (d, n) => { const r=new Date(d); r.setDate(r.getDate()+(n||0)); return r; };
+
+  document.getElementById('todayTxt').textContent = fmt(TODAY);
+
+  let mode = 'history';
+  let transitBatches = [
+    { shipDate:'2026-05-20', shippingDays:25, quantity:200 },
+    { shipDate:'2026-06-01', shippingDays:30, quantity:300 },
+    { shipDate:'2026-06-10', shippingDays:20, quantity:150 }
+  ];
+  let newBatches = [
+    { shipDate:fmt(addD(TODAY,7)), shippingDays:60, quantity:2000 },
+    { shipDate:fmt(addD(TODAY,14)), shippingDays:60, quantity:2002 }
+  ];
+
+  function gv(id) { const e=document.getElementById(id); if(!e) return 0; const v=parseFloat(e.value); return isNaN(v)?0:v; }
+  function read() {
+    return {
+      prod: Math.max(1, gv('prodDays')||7),
+      ship: Math.max(1, gv('shipDays')||60),
+      list: Math.max(1, gv('listDays')||10),
+      cover: Math.max(1, gv('coverDays')||45),
+      safe: Math.max(1, gv('safeDays')||15),
+      s7: Math.max(0, gv('sale7')), s15: Math.max(0, gv('sale15')), s30: Math.max(0, gv('sale30')),
+      man: Math.max(0, gv('manualDaily')),
+      ovs: Math.max(0, gv('overseas')), plat: Math.max(0, gv('platform')),
+      mode, transit: JSON.parse(JSON.stringify(transitBatches)), newB: JSON.parse(JSON.stringify(newBatches))
+    };
+  }
+
+  function calc() {
+    const d = read();
+    const lead = d.prod + d.ship + d.list;
+    const avail = d.ovs + d.plat;
+    const a7=d.s7/7, a15=d.s15/15, a30=d.s30/30;
+    const wAvg = a7*0.5 + a15*0.3 + a30*0.2;
+    const eff = d.mode==='manual' ? d.man : wAvg;
+    const leadEnd = addD(TODAY, lead);
+
+    let totalTransit=0, inLead=0;
+    const transitR = d.transit.map(b=>{
+      const q=b.quantity||0; totalTransit+=q;
+      const sd=parseD(b.shipDate); let arrStr='日期无效', isIn=false, arrD=null;
+      if(sd){ arrD=addD(sd,b.shippingDays||0); arrStr=fmt(arrD); isIn=arrD<=leadEnd&&arrD>=TODAY; }
+      if(isIn) inLead+=q;
+      return {...b, arrStr, isIn, arrD};
+    });
+
+    const demand = eff * lead;
+    const consumable = avail + inLead;
+    const remain = consumable - demand;
+    const target = eff * d.cover;
+    const order = Math.max(0, Math.ceil(target - remain));
+    const sellDays = eff>0 ? avail/eff : 9999;
+
+    let urg='🟢 正常排期', urgCls='green';
+    if(eff<=0){ urg='⚪ 无销量'; urgCls=''; }
+    else if(sellDays<=d.safe){ urg='🔴 紧急下单'; urgCls='red'; }
+    else if(sellDays<=lead){ urg='🟠 尽快下单'; urgCls='amber'; }
+
+    let sug='';
+    if(eff<=0) sug='无需求';
+    else if(sellDays<=lead) sug='⚡ 立即下单';
+    else if(sellDays<=lead+7) sug='📅 本周内下单';
+    else sug=`⏳ 可${Math.floor(sellDays-lead)}天后下单`;
+
+    let newTotal=0; const newR=[]; let early=null, late=null;
+    d.newB.forEach(b=>{
+      const q=b.quantity||0; newTotal+=q;
+      const sd=parseD(b.shipDate); let arrStr='未设日期', arrD=null;
+      if(sd){ arrD=addD(sd,b.shippingDays||0); arrStr=fmt(arrD); if(!early||arrD<early) early=arrD; if(!late||arrD>late) late=arrD; }
+      newR.push({...b, arrStr, arrD});
+    });
+    if(!early) early=addD(TODAY, d.prod+d.ship);
+    if(!late) late=early;
+    const finalList = addD(late, d.list);
+
+    return { lead, a7, a15, a30, wAvg, man:d.man, eff, avail, totalTransit, inLead, transitR, sellDays, demand, remain, target, order, urg, urgCls, sug,
+      leadEnd, newR, newTotal, early, late, finalList };
+  }
+
+  function render() {
+    const c = calc();
+    document.getElementById('leadTxt').textContent = c.lead+'天';
+    document.getElementById('avg7Txt').textContent = c.a7.toFixed(1);
+    document.getElementById('avg15Txt').textContent = c.a15.toFixed(1);
+    document.getElementById('avg30Txt').textContent = c.a30.toFixed(1);
+    document.getElementById('wAvgTxt').textContent = c.wAvg.toFixed(1);
+    document.getElementById('manualTxt').textContent = c.man.toFixed(1);
+    document.getElementById('totalAvail').textContent = c.avail;
+    document.getElementById('sellDaysTxt').textContent = c.sellDays.toFixed(1);
+    document.getElementById('leadEndTxt').textContent = fmt(c.leadEnd);
+    document.getElementById('earlyArrTxt').textContent = fmt(c.early);
+    document.getElementById('lateArrTxt').textContent = fmt(c.late);
+    document.getElementById('finalListTxt').textContent = fmt(c.finalList);
+
+    // 在途
+    const tl = document.getElementById('inTransitList');
+    tl.innerHTML = '';
+    if(c.transitR.length===0) tl.innerHTML='<div style="font-size:0.66rem;color:#999;padding:6px;">暂无</div>';
+    else c.transitR.forEach((b,i)=>{
+      const dv=document.createElement('div'); dv.className='batch-row';
+      dv.innerHTML=`<span>发货:</span><input type="date" class="date-inp t-inp" value="${b.shipDate||''}" data-idx="${i}" data-fld="shipDate">
+        <span>运:</span><input type="number" class="ship-inp t-inp" value="${b.shippingDays||0}" data-idx="${i}" data-fld="shippingDays" min="1">
+        <span>天 量:</span><input type="number" class="qty-inp t-inp" value="${b.quantity||0}" data-idx="${i}" data-fld="quantity" min="0"><span>件</span>
+        <span class="tag ${b.isIn?'green':'orange'}">→${b.arrStr}${b.isIn?' ✅':' ⚠️'}</span>
+        <button class="sm danger t-del" data-idx="${i}">✕</button>`;
+      tl.appendChild(dv);
+    });
+    document.getElementById('totalTransit').textContent = c.totalTransit;
+    document.getElementById('inLeadQty').textContent = c.inLead;
+
+    // 新货
+    const nl = document.getElementById('newBatchList');
+    nl.innerHTML = '';
+    if(c.newR.length===0) nl.innerHTML='<div style="font-size:0.66rem;color:#999;padding:6px;">请添加或自动拆分</div>';
+    else c.newR.forEach((b,i)=>{
+      const dv=document.createElement('div'); dv.className='batch-row';
+      dv.innerHTML=`<span>出货:</span><input type="date" class="date-inp n-inp" value="${b.shipDate||''}" data-idx="${i}" data-fld="shipDate">
+        <span>运:</span><input type="number" class="ship-inp n-inp" value="${b.shippingDays||0}" data-idx="${i}" data-fld="shippingDays" min="1">
+        <span>天 量:</span><input type="number" class="qty-inp n-inp" value="${b.quantity||0}" data-idx="${i}" data-fld="quantity" min="0"><span>件</span>
+        <span class="tag green">→${b.arrStr}</span>
+        <button class="sm danger n-del" data-idx="${i}">✕</button>`;
+      nl.appendChild(dv);
+    });
+    document.getElementById('newTotal').textContent = c.newTotal;
+    document.getElementById('refOrder').textContent = c.order;
+    const mt = document.getElementById('matchTxt');
+    if(c.order<=0){ mt.textContent='✅ 无需下单'; mt.style.color='#1b5e20'; }
+    else if(c.newTotal>=c.order){ mt.textContent='✅ 覆盖建议量'; mt.style.color='#1b5e20'; }
+    else if(c.newTotal>0){ mt.textContent=`⚠️ 差${c.order-c.newTotal}件`; mt.style.color='#b45309'; }
+    else { mt.textContent='⚖️ 未分配'; mt.style.color='#5e6f8d'; }
+
+    // 结果
+    document.getElementById('resDaily').textContent = c.eff.toFixed(1);
+    document.getElementById('resDailySrc').textContent = c.mode==='manual'?'手动预估':'历史加权';
+    document.getElementById('resDemand').textContent = Math.ceil(c.demand);
+    document.getElementById('resRemain').textContent = Math.ceil(c.remain);
+    document.getElementById('resTarget').textContent = Math.ceil(c.target);
+    document.getElementById('resOrder').textContent = c.order;
+    const urgEl = document.getElementById('resUrgency'); urgEl.textContent = c.urg; urgEl.className='val '+c.urgCls;
+    document.getElementById('resSuggestion').textContent = c.sug;
+    const gapEl = document.getElementById('resGap'); gapEl.textContent = Math.ceil(c.remain); gapEl.className='val '+(c.remain<0?'red':'green');
+
+    // 调试
+    document.getElementById('dbgTarget').textContent = `${c.eff.toFixed(1)} × ${read().cover} = ${Math.ceil(c.target)}`;
+    document.getElementById('dbgRemain').textContent = `(${c.avail}+${c.inLead}) - ${Math.ceil(c.demand)} = ${Math.ceil(c.remain)}`;
+    document.getElementById('dbgOrder').textContent = `${Math.ceil(c.target)} - (${Math.ceil(c.remain)}) = ${c.order}`;
+
+    bindEvents();
+  }
+
+  function bindEvents() {
+    document.querySelectorAll('.t-inp').forEach(inp=>{
+      inp.oninput = function(){
+        const i=+this.dataset.idx, f=this.dataset.fld;
+        if(transitBatches[i]){ if(f==='shipDate') transitBatches[i][f]=this.value; else transitBatches[i][f]=parseInt(this.value)||0; }
+        render();
+      };
+    });
+    document.querySelectorAll('.t-del').forEach(btn=>{
+      btn.onclick = function(){ const i=+this.dataset.idx; transitBatches.splice(i,1); render(); };
+    });
+    document.querySelectorAll('.n-inp').forEach(inp=>{
+      inp.oninput = function(){
+        const i=+this.dataset.idx, f=this.dataset.fld;
+        if(newBatches[i]){ if(f==='shipDate') newBatches[i][f]=this.value; else newBatches[i][f]=parseInt(this.value)||0; }
+        render();
+      };
+    });
+    document.querySelectorAll('.n-del').forEach(btn=>{
+      btn.onclick = function(){ const i=+this.dataset.idx; newBatches.splice(i,1); render(); };
+    });
+  }
+
+  // 主输入框
+  ['prodDays','shipDays','listDays','coverDays','safeDays','sale7','sale15','sale30','manualDaily','overseas','platform'].forEach(id=>{
+    const el=document.getElementById(id); if(el) el.oninput = ()=> render();
+  });
+
+  // 模式切换
+  document.querySelectorAll('.mode-tab').forEach(tab=>{
+    tab.onclick = function(){
+      document.querySelectorAll('.mode-tab').forEach(t=>t.classList.remove('active'));
+      this.classList.add('active');
+      mode = this.dataset.mode;
+      document.getElementById('panelHistory').classList.toggle('active', mode==='history');
+      document.getElementById('panelManual').classList.toggle('active', mode==='manual');
+      render();
+    };
+  });
+
+  document.getElementById('addTransitBtn').onclick = ()=>{ transitBatches.push({shipDate:fmt(TODAY),shippingDays:25,quantity:100}); render(); };
+  document.getElementById('addNewBatchBtn').onclick = ()=>{ newBatches.push({shipDate:fmt(addD(TODAY,7)),shippingDays:60,quantity:500}); render(); };
+  document.getElementById('autoSplitBtn').onclick = ()=>{
+    const c=calc();
+    if(c.order<=0){ alert('当前无需下单'); return; }
+    const half=Math.ceil(c.order/2);
+    newBatches=[ {shipDate:fmt(addD(TODAY,7)),shippingDays:c.lead-c.list,quantity:half}, {shipDate:fmt(addD(TODAY,14)),shippingDays:c.lead-c.list,quantity:c.order-half} ];
+    render();
+  };
+
+  render();
+  console.log('✅ 计算器就绪 - 所有功能正常');
+})();
+</script>
+</body>
+</html>
